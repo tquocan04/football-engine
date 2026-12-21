@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from src.api.routes import health
+from src.api.routes import health, events
 from src.core.config import settings
 
 app = FastAPI(
@@ -10,3 +10,4 @@ app = FastAPI(
 
 
 app.include_router(health.router)
+app.include_router(events.router)
