@@ -7,6 +7,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from src.core.database import get_db
+from src.core.config import settings
+from src.core.redis_client import enqueue_match_reconcile, publish_snapshot
 from src.domain.models import MatchEvent
 from src.domain.schemas import EventCreate, EventIngestResponse
 from src.engine.reconciler import reconcile_match
@@ -61,8 +63,14 @@ def ingest_event(
             status="accepted",
             ingested_at=inserted.ingested_at,
         )
-        reconcile_match(db, inserted.match_id)
-        response.status_code = status.HTTP_201_CREATED
+        if settings.async_worker_enabled:
+            enqueue_match_reconcile(inserted.match_id)
+        else:
+            snapshot = reconcile_match(db, inserted.match_id)
+            try:
+                publish_snapshot(snapshot)
+            except Exception:
+                pass  # Không để lỗi Redis làm hỏng giao dịch DB chính
         return result
 
     else:

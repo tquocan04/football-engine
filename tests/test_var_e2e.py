@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete
 
 from src.api.main import app
+from src.core.config import settings
 from src.core.database import SessionLocal
 from src.domain.models import LiveStanding, Match, MatchEvent, MatchSnapshot
 
@@ -18,8 +19,10 @@ AWAY_TEAM_ID = 8002
 
 
 @pytest.fixture
-def seed_e2e_match() -> Generator[int, None, None]:
+def seed_e2e_match(monkeypatch: pytest.MonkeyPatch) -> Generator[int, None, None]:
     """Tạo 1 trận E2E riêng (giải 888/888) và dọn sạch 4 bảng trước/sau test."""
+    # Ép chạy chế độ sync trong test E2E để không phụ thuộc ASYNC_WORKER_ENABLED trong .env
+    monkeypatch.setattr(settings, "async_worker_enabled", False)
     db = SessionLocal()
 
     def cleanup() -> None:

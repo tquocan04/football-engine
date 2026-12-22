@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, func, select
 
 from src.api.main import app
+from src.core.config import settings
 from src.core.database import SessionLocal
 from src.domain.models import LiveStanding, Match, MatchEvent, MatchSnapshot
 from src.domain.schemas import EventType
@@ -27,8 +28,10 @@ AWAY_TEAM_ID = 220
 
 
 @pytest.fixture
-def seed_chaos_match() -> Generator[int, None, None]:
+def seed_chaos_match(monkeypatch: pytest.MonkeyPatch) -> Generator[int, None, None]:
     """Tạo 1 trận riêng cho kịch bản Chaos Replay (giải 777/777) và dọn sạch trước/sau test."""
+    # Ép chạy chế độ sync trong test Chaos Replay để không phụ thuộc ASYNC_WORKER_ENABLED trong .env
+    monkeypatch.setattr(settings, "async_worker_enabled", False)
     db = SessionLocal()
 
     def cleanup() -> None:

@@ -6,6 +6,8 @@ class Settings(BaseSettings):
 
     app_name: str = "Football VAR Engine"
     debug: bool = False
+    redis_url: str = "redis://localhost:6379/0"
+    async_worker_enabled: bool = True
 
     model_config = SettingsConfigDict(
         env_file=".env",
