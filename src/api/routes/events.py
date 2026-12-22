@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from src.core.database import get_db
 from src.domain.models import MatchEvent
 from src.domain.schemas import EventCreate, EventIngestResponse
+from src.engine.reconciler import reconcile_match
 
 router = APIRouter(prefix="/events", tags=["events"])
 
@@ -53,13 +54,16 @@ def ingest_event(
 
     if inserted is not None:
         response.status_code = status.HTTP_201_CREATED
-        return EventIngestResponse(
+        result = EventIngestResponse(
             event_id=inserted.event_id,
             match_id=inserted.match_id,
             idempotency_key=inserted.idempotency_key,
             status="accepted",
             ingested_at=inserted.ingested_at,
         )
+        reconcile_match(db, inserted.match_id)
+        response.status_code = status.HTTP_201_CREATED
+        return result
 
     else:
         existing = db.scalar(

@@ -61,3 +61,31 @@ class EventIngestResponse(BaseModel):
     status: Literal["accepted", "duplicate"]
     ingested_at: datetime
     model_config = ConfigDict(from_attributes=True)
+
+
+class MatchSnapshotResponse(BaseModel):
+    match_id: int = Field(gt=0)
+    home_score: int = Field(ge=0)
+    away_score: int = Field(ge=0)
+    status: Literal["SCHEDULED", "LIVE", "FINISHED"]
+    version: int = Field(ge=0)
+    last_event_id: UUID | None
+    updated_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class StandingRowResponse(BaseModel):
+    competition_id: int = Field(gt=0)
+    season_id: int = Field(gt=0)
+    team_id: int = Field(gt=0)
+    team_name: str =  Field(min_length=1, max_length=100)
+    played: int = Field(ge=0)
+    won: int = Field(ge=0)
+    drawn: int = Field(ge=0)
+    lost: int = Field(ge=0)
+    goals_for: int = Field(ge=0)
+    goals_against: int = Field(ge=0)
+    goals_difference: int
+    points: int = Field(ge=0)
+    updated_at: datetime
+    model_config = ConfigDict(from_attributes=True)
