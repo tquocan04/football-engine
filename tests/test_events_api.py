@@ -4,7 +4,7 @@ from sqlalchemy import delete
 
 from src.api.main import app
 from src.core.database import SessionLocal
-from src.domain.models import Match, MatchEvent
+from src.domain.models import LiveStanding, Match, MatchEvent, MatchSnapshot
 
 client = TestClient(app)
 TEST_MATCH_ID = 900001
@@ -14,15 +14,27 @@ TEST_MATCH_ID = 900001
 def seed_match() -> int:
     """Tạo 1 trận mẫu trước khi chạy test và dọn sạch sau khi test xong."""
     db = SessionLocal()
-    try:
-        # Dọn trước phòng trường hợp lần test trước bị ngắt giữa chừng
+
+    def cleanup() -> None:
+        # Xóa match_snapshots và match_events TRƯỚC matches vì có khóa ngoại FK
+        db.execute(delete(MatchSnapshot).where(MatchSnapshot.match_id == TEST_MATCH_ID))
         db.execute(delete(MatchEvent).where(MatchEvent.match_id == TEST_MATCH_ID))
         db.execute(delete(Match).where(Match.match_id == TEST_MATCH_ID))
+        db.execute(
+            delete(LiveStanding).where(
+                LiveStanding.competition_id == 901,
+                LiveStanding.season_id == 901,
+            )
+        )
+        db.commit()
+
+    try:
+        cleanup()
         db.add(
             Match(
                 match_id=TEST_MATCH_ID,
-                competition_id=11,
-                season_id=90,
+                competition_id=901,
+                season_id=901,
                 home_team_id=217,
                 home_team_name="Barcelona",
                 away_team_id=220,
@@ -33,10 +45,7 @@ def seed_match() -> int:
         db.commit()
         yield TEST_MATCH_ID
     finally:
-        # Phải xóa match_events TRƯỚC matches vì có khóa ngoại FK
-        db.execute(delete(MatchEvent).where(MatchEvent.match_id == TEST_MATCH_ID))
-        db.execute(delete(Match).where(Match.match_id == TEST_MATCH_ID))
-        db.commit()
+        cleanup()
         db.close()
 
 
