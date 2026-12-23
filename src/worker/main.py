@@ -41,7 +41,8 @@ def process_one_job(redis_client: redis.Redis, timeout: int = 5) -> bool:
 
 def run_worker() -> None:
     logger.info("Worker started, listening on queue '%s'...", RECONCILE_QUEUE_KEY)
-    redis_client = get_redis_client()
+    # Truyền socket_timeout=None để BLPOP chờ an toàn không bị ngắt timeout 5s mặc định của redis-py 8.x
+    redis_client = get_redis_client(socket_timeout=None)
     try:
         while True:
             try:

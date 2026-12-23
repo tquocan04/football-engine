@@ -15,14 +15,22 @@ def snapshot_channel(match_id: int) -> str:
     return f"match:{match_id}:updates"
 
 
-def get_redis_client() -> redis.Redis:
-    """Client Redis đồng bộ (dùng cho API POST /events và Worker)."""
-    return redis.from_url(settings.redis_url, decode_responses=True)
+def get_redis_client(socket_timeout: float | None = 5) -> redis.Redis:
+    """Client Redis đồng bộ (dùng socket_timeout=None cho lệnh blocking như BLPOP)."""
+    return redis.from_url(
+        settings.redis_url,
+        decode_responses=True,
+        socket_timeout=socket_timeout,
+    )
 
 
-def get_async_redis_client() -> aioredis.Redis:
-    """Client Redis bất đồng bộ (dùng cho FastAPI SSE stream)."""
-    return aioredis.from_url(settings.redis_url, decode_responses=True)
+def get_async_redis_client(socket_timeout: float | None = None) -> aioredis.Redis:
+    """Client Redis bất đồng bộ (mặc định socket_timeout=None để giữ kết nối SSE Pub/Sub)."""
+    return aioredis.from_url(
+        settings.redis_url,
+        decode_responses=True,
+        socket_timeout=socket_timeout,
+    )
 
 
 def serialize_snapshot(snapshot: MatchSnapshot) -> dict[str, Any]:
